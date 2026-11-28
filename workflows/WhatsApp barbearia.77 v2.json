@@ -1,0 +1,236 @@
+{
+    "name":  "WhatsApp barbearia.77 v2",
+    "nodes":  [
+                  {
+                      "parameters":  {
+                                         "path":  "whatsapp",
+                                         "responseMode":  "responseNode",
+                                         "options":  {
+
+                                                     }
+                                     },
+                      "id":  "7d8b83ce-9d3e-4009-ae5b-231958714235",
+                      "name":  "Verificação Meta",
+                      "type":  "n8n-nodes-base.webhook",
+                      "typeVersion":  2,
+                      "position":  [
+                                       -32,
+                                       -96
+                                   ],
+                      "webhookId":  "84e8e4fb-e105-423b-aba7-4a8e31bb18a9"
+                  },
+                  {
+                      "parameters":  {
+                                         "respondWith":  "text",
+                                         "responseBody":  "={{ $json.query[\u0027hub.challenge\u0027] }}",
+                                         "options":  {
+
+                                                     }
+                                     },
+                      "id":  "71d74a51-c29a-4588-b444-50cc8aa31c36",
+                      "name":  "Responder verificação",
+                      "type":  "n8n-nodes-base.respondToWebhook",
+                      "typeVersion":  1.5,
+                      "position":  [
+                                       208,
+                                       -96
+                                   ]
+                  },
+                  {
+                      "parameters":  {
+                                         "httpMethod":  "POST",
+                                         "path":  "whatsapp",
+                                         "options":  {
+
+                                                     }
+                                     },
+                      "id":  "a35cb7d9-b67c-4296-9755-83dbd5d992d7",
+                      "name":  "Mensagens WhatsApp",
+                      "type":  "n8n-nodes-base.webhook",
+                      "typeVersion":  2,
+                      "position":  [
+                                       -32,
+                                       144
+                                   ],
+                      "webhookId":  "8aece30e-671b-4523-b6aa-6b24f5cc3c3e"
+                  },
+                  {
+                      "parameters":  {
+                                         "jsCode":  "const waToken = \"SUBSTITUA_PELO_TOKEN_DA_META\";\nconst textoToken = \"SUBSTITUA_PELO_TOKEN_DO_WEBHOOK_DE_TEXTO\";\nconst phoneId = \"1430396030157781\";\n\nconst out = [];\nconst primeiro = $input.first();\nconst envelope = (primeiro \u0026\u0026 primeiro.json) || {};\nconst body = envelope.body || envelope;\n\nfunction normalizar(s) {\n  return String(s || \"\").normalize(\"NFD\").replace(/[\\u0300-\\u036f]/g, \"\").toLowerCase().trim();\n}\nfunction extrairServico(n) {\n  if (n.includes(\"corte\") \u0026\u0026 n.includes(\"barba\")) return \"Corte e barba\";\n  if (n.includes(\"barba\")) return \"Barba\";\n  if (n.includes(\"corte\")) return \"Corte\";\n  return \"\";\n}\nfunction extrairData(n) {\n  const hoje = new Date();\n  if (/\\bhoje\\b/.test(n)) return hoje.toLocaleDateString(\"pt-BR\");\n  if (/\\bamanha\\b/.test(n)) {\n    const d = new Date(hoje);\n    d.setDate(d.getDate() + 1);\n    return d.toLocaleDateString(\"pt-BR\");\n  }\n  const m = n.match(/\\b(\\d{1,2})\\s*[\\/\\-]\\s*(\\d{1,2})\\b/);\n  if (m) {\n    const dia = Number(m[1]);\n    const mes = Number(m[2]);\n    if (dia \u003e= 1 \u0026\u0026 dia \u003c= 31 \u0026\u0026 mes \u003e= 1 \u0026\u0026 mes \u003c= 12) {\n      return String(dia).padStart(2, \"0\") + \"/\" + String(mes).padStart(2, \"0\") + \"/\" + hoje.getFullYear();\n    }\n  }\n  return \"\";\n}\nfunction extrairHora(n) {\n  let m = n.match(/\\b(\\d{1,2})\\s*(?:h|horas|:)\\s*(\\d{2})?\\b/);\n  if (!m) m = n.match(/\\b(\\d{1,2})\\s*(?:h|horas)\\b/);\n  if (!m) m = n.match(/\\bas\\s*(\\d{1,2})\\b/);\n  if (m) {\n    const h = Number(m[1]);\n    const min = m[2] ? Number(m[2]) : 0;\n    if (h \u003e= 0 \u0026\u0026 h \u003c= 23 \u0026\u0026 min \u003e= 0 \u0026\u0026 min \u003c= 59) {\n      return String(h).padStart(2, \"0\") + \":\" + String(min).padStart(2, \"0\");\n    }\n  }\n  return \"\";\n}\nfunction extrairNome(n) {\n  let m = n.match(/(?:nome|meu nome)[:\\s]*([\\p{L}\\s]+?)(?:,|;|\\s+(?:servi|data|hor|para|quero|agendar))/u);\n  if (!m) {\n    let parte = n.split(/,|;/)[0];\n    parte = parte.replace(/^(?:oi|ola|quero|gostaria de|gostaria|preciso de|por favor|pf)\\s+(?:agendar|marcar|reservar|um|uma)?\\s*/, \"\");\n    parte = parte.replace(/^(?:agendar|marcar|reservar)\\s*/, \"\");\n    parte = parte.replace(/\\s+(?:para|com|no dia|na data|as)\\s*.*$/, \"\");\n    m = [null, parte];\n  }\n  let nome = String(m[1] || \"\").trim().replace(/\\s+/g, \" \");\n  nome = nome.replace(/^(?:quero agendar|agendar|marcar|reservar)\\s+/i, \"\");\n  if (!nome) return \"\";\n  return nome.split(\" \").map(p =\u003e p.charAt(0).toUpperCase() + p.slice(1)).join(\" \");\n}\nasync function enviar(to, texto) {\n  await this.helpers.httpRequest({\n    method: \"POST\",\n    url: \"https://graph.facebook.com/v21.0/\" + phoneId + \"/messages\",\n    headers: {\"Content-Type\": \"application/json\", \"Authorization\": \"Bearer \" + waToken},\n    body: {messaging_product: \"whatsapp\", to: to, type: \"text\", text: {body: String(texto).slice(0, 4000)}},\n    json: true,\n  });\n}\nasync function responderComIA(to, text) {\n  const r = await this.helpers.httpRequest({\n    method: \"POST\",\n    url: \"https://benicio1265.app.n8n.cloud/webhook/texto\",\n    headers: {\"Content-Type\": \"application/json\", \"X-Webhook-Token\": textoToken},\n    body: {text},\n    json: true,\n  });\n  let reply = typeof r === \"string\" ? r.trim() : JSON.stringify(r);\n  if (!reply) reply = \"Desculpe, não consegui responder agora.\";\n  await enviar(to, reply);\n}\n\nfor (const entry of (body.entry || [])) {\n  for (const change of (entry.changes || [])) {\n    const value = change.value || {};\n    for (const msg of (value.messages || [])) {\n      if (msg.type !== \"text\" || !msg.text || !msg.text.body) continue;\n      const from = msg.from;\n      const text = msg.text.body;\n      const n = normalizar(text);\n      try {\n        if (/cancelar/.test(n)) {\n          await enviar(from, \"Se você quiser agendar, me envie em uma mensagem: nome, serviço, data e horário. Exemplo: Joao, corte e barba, amanhã, 10h.\");\n          continue;\n        }\n        const nome = extrairNome(n);\n        const servico = extrairServico(n);\n        const data = extrairData(n);\n        const hora = extrairHora(n);\n        const pedido = /agendar|agendamento|marcar|reservar|quero corte|quero barba|horario|disponivel|vaga/.test(n);\n        if (pedido || servico || data || hora) {\n          const faltam = [];\n          if (!nome) faltam.push(\"nome\");\n          if (!servico) faltam.push(\"serviço\");\n          if (!data) faltam.push(\"data\");\n          if (!hora) faltam.push(\"horário\");\n          if (faltam.length) {\n            await enviar(from, \"Para agendar na barbearia.77, me envie em uma mensagem: nome, serviço (corte, barba ou corte e barba), data (ex.: amanhã ou 28/11) e horário (ex.: 10h). Faltam: \" + faltam.join(\", \") + \".\");\n            continue;\n          }\n          const linha = {Telefone: from, Nome: nome, Servico: servico, Data: data, Horario: hora, Status: \"Confirmado\", Observacoes: \"Agendado pelo bot WhatsApp\"};\n          out.push({json: linha});\n          try {\n            await enviar(from, \"Agendamento confirmado!\\nNome: \" + linha.Nome + \"\\nServiço: \" + linha.Servico + \"\\nData: \" + linha.Data + \"\\nHorário: \" + linha.Horario + \"\\nTelefone: \" + linha.Telefone + \"\\n\\nObrigado, te vejamos na barbearia.77!\");\n          } catch (e) {}\n          continue;\n        }\n        await responderComIA(from, text);\n      } catch (e) {\n        try { await enviar(from, \"Desculpe, não consegui responder agora.\"); } catch (e2) {}\n      }\n    }\n  }\n}\nreturn out;"
+                                     },
+                      "id":  "0e24cf5b-ffe3-47bd-8b28-ee1a9ea2f95b",
+                      "name":  "Processar mensagem",
+                      "type":  "n8n-nodes-base.code",
+                      "typeVersion":  2,
+                      "position":  [
+                                       208,
+                                       144
+                                   ]
+                  },
+                  {
+                      "parameters":  {
+                                         "dataTableId":  {
+                                                             "__rl":  true,
+                                                             "value":  "7ljSbLvWiRObPsUC",
+                                                             "mode":  "list",
+                                                             "cachedResultName":  "Agendamentos barbearia.77",
+                                                             "cachedResultUrl":  "/projects/BjjuwiId5WodXiUU/datatables/7ljSbLvWiRObPsUC"
+                                                         },
+                                         "columns":  {
+                                                         "mappingMode":  "defineBelow",
+                                                         "value":  {
+                                                                       "Servico":  "={{ $json.Servico }}",
+                                                                       "Data":  "={{ $json.Data }}",
+                                                                       "Horario":  "={{ $json.Horario }}",
+                                                                       "Status":  "={{ $json.Status }}",
+                                                                       "Observacoes":  "={{ $json.Observacoes }}",
+                                                                       "Telefone":  "={{ $json.Telefone }}",
+                                                                       "Nome":  "={{ $json.Nome }}"
+                                                                   },
+                                                         "matchingColumns":  [
+
+                                                                             ],
+                                                         "schema":  [
+                                                                        {
+                                                                            "id":  "Telefone",
+                                                                            "displayName":  "Telefone",
+                                                                            "required":  false,
+                                                                            "defaultMatch":  false,
+                                                                            "display":  true,
+                                                                            "type":  "string",
+                                                                            "readOnly":  false,
+                                                                            "removed":  false
+                                                                        },
+                                                                        {
+                                                                            "id":  "Nome",
+                                                                            "displayName":  "Nome",
+                                                                            "required":  false,
+                                                                            "defaultMatch":  false,
+                                                                            "display":  true,
+                                                                            "type":  "string",
+                                                                            "readOnly":  false,
+                                                                            "removed":  false
+                                                                        },
+                                                                        {
+                                                                            "id":  "Servico",
+                                                                            "displayName":  "Servico",
+                                                                            "required":  false,
+                                                                            "defaultMatch":  false,
+                                                                            "display":  true,
+                                                                            "type":  "string",
+                                                                            "readOnly":  false,
+                                                                            "removed":  false
+                                                                        },
+                                                                        {
+                                                                            "id":  "Data",
+                                                                            "displayName":  "Data",
+                                                                            "required":  false,
+                                                                            "defaultMatch":  false,
+                                                                            "display":  true,
+                                                                            "type":  "string",
+                                                                            "readOnly":  false,
+                                                                            "removed":  false
+                                                                        },
+                                                                        {
+                                                                            "id":  "Horario",
+                                                                            "displayName":  "Horario",
+                                                                            "required":  false,
+                                                                            "defaultMatch":  false,
+                                                                            "display":  true,
+                                                                            "type":  "string",
+                                                                            "readOnly":  false,
+                                                                            "removed":  false
+                                                                        },
+                                                                        {
+                                                                            "id":  "Status",
+                                                                            "displayName":  "Status",
+                                                                            "required":  false,
+                                                                            "defaultMatch":  false,
+                                                                            "display":  true,
+                                                                            "type":  "string",
+                                                                            "readOnly":  false,
+                                                                            "removed":  false
+                                                                        },
+                                                                        {
+                                                                            "id":  "Observacoes",
+                                                                            "displayName":  "Observacoes",
+                                                                            "required":  false,
+                                                                            "defaultMatch":  false,
+                                                                            "display":  true,
+                                                                            "type":  "string",
+                                                                            "readOnly":  false,
+                                                                            "removed":  false
+                                                                        }
+                                                                    ],
+                                                         "attemptToConvertTypes":  false,
+                                                         "convertFieldsToString":  false
+                                                     },
+                                         "options":  {
+
+                                                     }
+                                     },
+                      "type":  "n8n-nodes-base.dataTable",
+                      "typeVersion":  1.1,
+                      "position":  [
+                                       432,
+                                       144
+                                   ],
+                      "id":  "ab739fc5-e088-44b1-8e1c-37dba59acacf",
+                      "name":  "Insert row"
+                  }
+              ],
+    "pinData":  {
+
+                },
+    "connections":  {
+                        "Verificação Meta":  {
+                                                 "main":  [
+                                                              [
+                                                                  {
+                                                                      "node":  "Responder verificação",
+                                                                      "type":  "main",
+                                                                      "index":  0
+                                                                  }
+                                                              ]
+                                                          ]
+                                             },
+                        "Mensagens WhatsApp":  {
+                                                   "main":  [
+                                                                [
+                                                                    {
+                                                                        "node":  "Processar mensagem",
+                                                                        "type":  "main",
+                                                                        "index":  0
+                                                                    }
+                                                                ]
+                                                            ]
+                                               },
+                        "Processar mensagem":  {
+                                                   "main":  [
+                                                                [
+                                                                    {
+                                                                        "node":  "Insert row",
+                                                                        "type":  "main",
+                                                                        "index":  0
+                                                                    }
+                                                                ]
+                                                            ]
+                                               }
+                    },
+    "active":  true,
+    "settings":  {
+                     "executionOrder":  "v1",
+                     "binaryMode":  "separate"
+                 },
+    "versionId":  "beadb9fb-1f2a-4fb6-a753-a8f019b4310d",
+    "meta":  {
+                 "instanceId":  "7a15aa78f2f0ac3a7daef5a52bc2373981aca9a6a73ac5a315ac8b4fc31f94b9"
+             },
+    "nodeGroups":  [
+
+                   ],
+    "id":  "8i3u9iw3XSMG1tau",
+    "tags":  [
+
+             ]
+}

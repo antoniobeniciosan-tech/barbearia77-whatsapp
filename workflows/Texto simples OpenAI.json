@@ -1,0 +1,130 @@
+{
+    "name":  "Texto simples OpenAI",
+    "nodes":  [
+                  {
+                      "parameters":  {
+                                         "httpMethod":  "POST",
+                                         "path":  "texto",
+                                         "authentication":  "headerAuth",
+                                         "responseMode":  "responseNode",
+                                         "options":  {
+
+                                                     }
+                                     },
+                      "id":  "8f940f7d-0a68-459e-8dec-42b1ad1b1099",
+                      "name":  "Webhook",
+                      "type":  "n8n-nodes-base.webhook",
+                      "typeVersion":  2,
+                      "position":  [
+                                       -128,
+                                       16
+                                   ],
+                      "webhookId":  "e58a013c-a850-4056-a047-52453e099226",
+                      "credentials":  {
+                                          "httpHeaderAuth":  {
+                                                                 "id":  "Y828owMRalOi5rhN",
+                                                                 "name":  "Header Auth account"
+                                                             }
+                                      }
+                  },
+                  {
+                      "parameters":  {
+                                         "modelId":  {
+                                                         "__rl":  true,
+                                                         "value":  "gpt-6-luna",
+                                                         "mode":  "list",
+                                                         "cachedResultName":  "GPT-6-LUNA"
+                                                     },
+                                         "responses":  {
+                                                           "values":  [
+                                                                          {
+                                                                              "content":  "=Você é o assistente virtual da barbearia.77 (Instagram: @barbearia.77). Responda sempre em português do Brasil, de forma curta, simpática e profissional. Ajude com dúvidas sobre serviços, horários e agendamento. Se o cliente quiser agendar, peça o dia, o horário desejado e o serviço. Não invente preços nem horários que não foram informados. Pergunta do cliente: {{ $json.body.text }}"
+                                                                          }
+                                                                      ]
+                                                       },
+                                         "simplify":  false,
+                                         "builtInTools":  {
+
+                                                          },
+                                         "options":  {
+
+                                                     }
+                                     },
+                      "id":  "774e2ab1-7d83-41ae-953f-eb61eb5f98ca",
+                      "name":  "Message a model",
+                      "type":  "@n8n/n8n-nodes-langchain.openAi",
+                      "typeVersion":  2.3,
+                      "position":  [
+                                       96,
+                                       16
+                                   ],
+                      "credentials":  {
+                                          "openAiApi":  {
+                                                            "id":  "Fseqgy52iIsRLbOA",
+                                                            "name":  "OpenAI account"
+                                                        }
+                                      }
+                  },
+                  {
+                      "parameters":  {
+                                         "respondWith":  "text",
+                                         "responseBody":  "={{ $json.output.map(o =\u003e (o.content || []).map(c =\u003e c.text || \u0027\u0027).join(\u0027\u0027)).filter(Boolean).join(\u0027\\n\u0027) }}",
+                                         "options":  {
+
+                                                     }
+                                     },
+                      "id":  "c72ef28c-e3ac-425c-af3b-cee06ea548bc",
+                      "name":  "Respond to Webhook",
+                      "type":  "n8n-nodes-base.respondToWebhook",
+                      "typeVersion":  1.5,
+                      "position":  [
+                                       320,
+                                       16
+                                   ]
+                  }
+              ],
+    "pinData":  {
+
+                },
+    "connections":  {
+                        "Webhook":  {
+                                        "main":  [
+                                                     [
+                                                         {
+                                                             "node":  "Message a model",
+                                                             "type":  "main",
+                                                             "index":  0
+                                                         }
+                                                     ]
+                                                 ]
+                                    },
+                        "Message a model":  {
+                                                "main":  [
+                                                             [
+                                                                 {
+                                                                     "node":  "Respond to Webhook",
+                                                                     "type":  "main",
+                                                                     "index":  0
+                                                                 }
+                                                             ]
+                                                         ]
+                                            }
+                    },
+    "active":  true,
+    "settings":  {
+                     "executionOrder":  "v1",
+                     "binaryMode":  "separate"
+                 },
+    "versionId":  "be116f82-1f11-46e8-8526-25ae6cdab758",
+    "meta":  {
+                 "templateCredsSetupCompleted":  true,
+                 "instanceId":  "7a15aa78f2f0ac3a7daef5a52bc2373981aca9a6a73ac5a315ac8b4fc31f94b9"
+             },
+    "nodeGroups":  [
+
+                   ],
+    "id":  "qKKPfK5vwJgVR0Lo",
+    "tags":  [
+
+             ]
+}
